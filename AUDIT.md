@@ -4,9 +4,9 @@
 
 | Name | GitHub login |
 |---|---|
-|  |  |
-|  |  |
-|  |  |
+| Ziqian YU | eiheidesi |
+| Haitian Gao | raynegao |
+| Yuchen YE | yycyycyycyycyyc |
 
 ## Findings
 
