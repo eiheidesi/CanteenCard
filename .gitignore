@@ -7,3 +7,11 @@ venv/
 # Local settings
 .env
 .env.local
+
+# curl cookie jars (login sessions, never share)
+*.jar
+
+# Editor / OS junk
+.vscode/
+.DS_Store
+*.log
