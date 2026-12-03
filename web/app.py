@@ -206,7 +206,7 @@ def transfer():
         "SELECT id FROM users WHERE username = %s AND role = 'student'",
         (request.form.get("to", "").strip(),),
     )
-    if amount is None or not friend or friend[0]["id"] == me:
+    if amount is None or amount <= 0 or not friend or friend[0]["id"] == me:
         flash("Transfer refused: check the name and the amount.")
         return redirect(url_for("wallet"))
     query("UPDATE users SET balance = balance - %s WHERE id = %s", (amount, me))
