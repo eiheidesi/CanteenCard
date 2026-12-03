@@ -6,6 +6,14 @@ manages the users and has two small server tools.
 
 This is a practice app for the Computer Security course. Do not deploy it anywhere real.
 
+## Group
+
+| Name | GitHub login |
+|---|---|
+| Ziqian YU | eiheidesi |
+| Haitian Gao | raynegao |
+| Yuchen YE | yycyycyycyycyyc |
+
 ## Run it
 
 You need Docker with the Compose plugin.
