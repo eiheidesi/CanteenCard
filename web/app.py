@@ -26,7 +26,7 @@ DB_HOST = os.environ.get("DB_HOST", "db")
 DB_NAME = os.environ.get("DB_NAME", "canteencard")
 DB_USER = os.environ.get("DB_USER", "canteencard")
 DB_PASSWORD = os.environ.get("POSTGRES_PASSWORD", "")
-JWT_SECRET = os.environ.get("JWT_SECRET", "supersecret")
+JWT_SECRET = os.environ.get("JWT_SECRET") or secrets.token_hex(32)
 SECRET_KEY = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
 
 LOG_FILE = os.environ.get("CANTEENCARD_LOG", "/var/log/canteencard/app.log")
