@@ -121,14 +121,20 @@ def _sign(signing_input: str) -> str:
     return _b64url(digest)
 
 
+JWT_TTL_SECONDS = 3600
+
+
 def make_jwt(payload: dict) -> str:
+    payload = dict(payload)
+    payload["iat"] = int(time.time())
+    payload["exp"] = payload["iat"] + JWT_TTL_SECONDS
     header = _b64url(json.dumps({"alg": "HS256", "typ": "JWT"}).encode())
     body = _b64url(json.dumps(payload).encode())
     return f"{header}.{body}.{_sign(header + '.' + body)}"
 
 
 def verify_jwt(token: str):
-    """Return the payload of a valid token, or None."""
+    """Return the payload of a valid, unexpired token, or None."""
     try:
         header_b64, body_b64, signature = token.split(".")
         header = json.loads(_b64url_decode(header_b64))
@@ -138,6 +144,9 @@ def verify_jwt(token: str):
     if header.get("alg") != "HS256":
         return None
     if not hmac.compare_digest(_sign(header_b64 + "." + body_b64), signature):
+        return None
+    exp = payload.get("exp")
+    if not isinstance(exp, (int, float)) or time.time() >= exp:
         return None
     return payload
 
