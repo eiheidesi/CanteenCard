@@ -81,8 +81,28 @@ def query(sql, params=None):
 
 
 # --- Passwords ----------------------------------------------------------------
+PBKDF2_ITERATIONS = 260000
+
+
 def hash_password(password):
-    return hashlib.md5(password.encode()).hexdigest()
+    """Salt and hash a password with PBKDF2-HMAC-SHA256."""
+    salt = secrets.token_bytes(16)
+    digest = hashlib.pbkdf2_hmac("sha256", password.encode(), salt, PBKDF2_ITERATIONS)
+    return f"pbkdf2_sha256${PBKDF2_ITERATIONS}${salt.hex()}${digest.hex()}"
+
+
+def verify_password(password, stored):
+    """Check a password against a stored 'pbkdf2_sha256$...' string."""
+    try:
+        algo, iterations, salt_hex, digest_hex = stored.split("$")
+        if algo != "pbkdf2_sha256":
+            return False
+        digest = hashlib.pbkdf2_hmac(
+            "sha256", password.encode(), bytes.fromhex(salt_hex), int(iterations),
+        )
+        return hmac.compare_digest(digest.hex(), digest_hex)
+    except Exception:
+        return False
 
 
 # --- API tokens (JWT, HS256) --------------------------------------------------
@@ -168,11 +188,11 @@ def login():
         username = request.form.get("username", "")
         password = request.form.get("password", "")
         rows = query(
-            "SELECT id, username, role FROM users "
-            "WHERE username = %s AND password = %s",
-            (username, hash_password(password)),
+            "SELECT id, username, password, role FROM users "
+            "WHERE username = %s",
+            (username,),
         )
-        if rows:
+        if rows and verify_password(password, rows[0]["password"]):
             user = rows[0]
             session["user_id"] = user["id"]
             session["username"] = user["username"]
