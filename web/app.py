@@ -10,13 +10,14 @@ import time
 import base64
 import hashlib
 import subprocess
+import secrets
 from decimal import Decimal, InvalidOperation
 
 import psycopg2
 import psycopg2.extras
 from flask import (
     Flask, request, session, redirect, url_for,
-    render_template, jsonify, flash,
+    render_template, jsonify, flash, abort,
 )
 
 # --- Configuration ------------------------------------------------------------
@@ -32,7 +33,23 @@ EXPORT_DIR = "/app/exports/"
 
 app = Flask(__name__)
 app.secret_key = SECRET_KEY
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 
+def csrf_token():
+    if "csrf_token" not in session:
+        session["csrf_token"] = secrets.token_urlsafe(32)
+    return session["csrf_token"]
+
+
+app.jinja_env.globals["csrf_token"] = csrf_token
+
+@app.before_request
+def check_csrf():
+    if request.method == "POST" and request.path not in ("/login", "/api/topup"):
+        expected = session.get("csrf_token")
+        submitted = request.form.get("csrf_token")
+        if not expected or not submitted or not hmac.compare_digest(expected, submitted):
+            abort(403)
 
 def log(msg):
     try:
