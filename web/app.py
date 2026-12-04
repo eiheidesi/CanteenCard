@@ -11,6 +11,7 @@ import base64
 import hashlib
 import subprocess
 import secrets
+import threading
 from decimal import Decimal, InvalidOperation
 
 import psycopg2
@@ -168,6 +169,13 @@ def parse_amount(text):
         return None
 
 
+# --- Login throttling ----------------------------------------------------------
+LOGIN_ATTEMPTS = {}          # "username|ip" -> [failures, locked_until]
+LOGIN_LOCK = threading.Lock()
+MAX_LOGIN_ATTEMPTS = 5
+LOGIN_LOCKOUT_SECONDS = 60
+
+
 # --- Login --------------------------------------------------------------------
 @app.route("/")
 def index():
@@ -187,12 +195,22 @@ def login():
     if request.method == "POST":
         username = request.form.get("username", "")
         password = request.form.get("password", "")
+        key = f"{username}|{request.remote_addr or '?'}"
+        with LOGIN_LOCK:
+            failures, locked_until = LOGIN_ATTEMPTS.get(key, (0, 0.0))
+        if locked_until > time.time():
+            wait = int(locked_until - time.time()) + 1
+            return render_template(
+                "login.html", error=f"Too many attempts. Try again in {wait}s."
+            ), 429
         rows = query(
             "SELECT id, username, password, role FROM users "
             "WHERE username = %s",
             (username,),
         )
         if rows and verify_password(password, rows[0]["password"]):
+            with LOGIN_LOCK:
+                LOGIN_ATTEMPTS.pop(key, None)
             user = rows[0]
             session["user_id"] = user["id"]
             session["username"] = user["username"]
@@ -202,6 +220,12 @@ def login():
             })
             log(f"login success user={user['username']} role={user['role']}")
             return redirect(url_for("index"))
+        with LOGIN_LOCK:
+            failures, locked_until = LOGIN_ATTEMPTS.get(key, (0, 0.0))
+            failures += 1
+            if failures >= MAX_LOGIN_ATTEMPTS:
+                locked_until = time.time() + LOGIN_LOCKOUT_SECONDS
+            LOGIN_ATTEMPTS[key] = (failures, locked_until)
         error = "Wrong username or password."
         log(f"login failure username={username!r}")
     return render_template("login.html", error=error)
