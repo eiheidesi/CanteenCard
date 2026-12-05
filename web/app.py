@@ -466,4 +466,7 @@ def healthz():
 
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=5000, debug=True)
+    # Never run the Werkzeug debugger in the container: a traceback page shows
+    # the source and the variables, and the console runs code. Off unless asked.
+    debug = os.environ.get("FLASK_DEBUG", "0") == "1"
+    app.run(host="0.0.0.0", port=5000, debug=debug)
