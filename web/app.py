@@ -4,6 +4,7 @@ Practice app for the EPITA Computer Security course.
 Do not deploy this anywhere real.
 """
 import os
+import re
 import json
 import hmac
 import time
@@ -431,9 +432,12 @@ def admin_export_info():
     if not login_required("admin"):
         return redirect(url_for("login"))
     name = request.form.get("name", "")
+    # A file name is not a command: allow a plain file name, refuse anything else.
+    if not re.fullmatch(r"[A-Za-z0-9._-]{1,64}", name) or ".." in name:
+        return render_admin(f"Refused: {name!r} is not an export file name.")
     result = subprocess.run(
-        "ls -l " + EXPORT_DIR + name,
-        shell=True, capture_output=True, text=True, timeout=10,
+        ["ls", "-l", "--", os.path.join(EXPORT_DIR, name)],
+        shell=False, capture_output=True, text=True, timeout=10,
     )
     log(f"admin export-info name={name!r}")
     return render_admin(result.stdout + result.stderr)
