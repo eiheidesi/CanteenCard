@@ -299,15 +299,17 @@ def search():
     q = request.args.get("q", "")
     results, error = [], None
     if q:
-        sql = (
-            "SELECT id, username FROM users "
-            "WHERE role = 'student' AND username ILIKE '%" + q + "%' "
-            "ORDER BY username"
-        )
+        # The pattern is a parameter: the user's text never becomes SQL.
         try:
-            results = query(sql)
-        except Exception as e:
-            error = f"Search error: {e}"
+            results = query(
+                "SELECT id, username FROM users "
+                "WHERE role = 'student' AND username ILIKE %s "
+                "ORDER BY username",
+                ("%" + q + "%",),
+            )
+        except Exception:
+            # Do not echo the database error: it leaks schema and query text.
+            error = "Search failed."
     return render_template("search.html", q=q, results=results, error=error)
 
 
