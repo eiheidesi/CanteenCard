@@ -29,7 +29,7 @@
         <td>{{ t.sender }}</td>
         <td>{{ t.receiver }}</td>
         <td>{{ t.amount }}</td>
-        <td>{{ t.message }}</td>
+        <td>{{ t.message|e }}</td>
       </tr>
       {% endfor %}
     </tbody>
