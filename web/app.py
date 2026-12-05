@@ -367,8 +367,11 @@ def cashier():
 
 @app.route("/topup", methods=["POST"])
 def topup():
-    if not login_required():
+    # Only a cashier adds money to a card; a student must never credit a card.
+    if "user_id" not in session:
         return redirect(url_for("login"))
+    if not login_required("cashier"):
+        abort(403)
     amount = parse_amount(request.form.get("amount"))
     username = request.form.get("username", "").strip()
     if amount is None or amount <= 0:
